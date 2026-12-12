@@ -3,6 +3,7 @@
 import asyncio
 import json
 import locale
+import os
 import platform
 import re
 import shutil
@@ -196,6 +197,9 @@ def _launch(data_dir: Path, headless: bool) -> Generator[Browser]:
         os=HOST_OS,
         locale=machine_locale(),
         i_know_what_im_doing=True,
+        # Firefox puts an empty `camoufox` directory in the home without it; the variable
+        # keeps the profile root at `~/.camoufox`, which the package creates anyway.
+        env={**os.environ, "MOZ_LEGACY_HOME": "1"},
     ) as browser:
         assert isinstance(browser, Browser)  # not a persistent context
         _wait_for_blocker(browser)
