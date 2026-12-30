@@ -25,11 +25,7 @@ def serve(route) -> None:
 
 @pytest.fixture(scope="module")
 def page(tmp_path_factory):
-    with (
-        pytest.MonkeyPatch.context() as mp,
-        browser.open_page(tmp_path_factory.mktemp("data"), seconds=600) as page,
-    ):
-        mp.setattr("atsfill.adapters.jazzhr.FORM_TIMEOUT_MS", 1_000)
+    with browser.open_page(tmp_path_factory.mktemp("data"), seconds=600) as page:
         page.context.route("https://acme.applytojob.com/**", serve)
         yield page
 
@@ -173,7 +169,8 @@ def test_an_unknown_rendering_is_listed_unhandled():
     assert _field(raw).unfillable == "unhandled_rendering: x is a range"
 
 
-def test_a_posting_gone(page):
+def test_a_posting_gone(page, monkeypatch):
+    monkeypatch.setattr("atsfill.adapters.jazzhr.FORM_TIMEOUT_MS", 1_000)
     page.goto("https://acme.applytojob.com/apply/GONEGONE00/Nothing")
     with pytest.raises(Unsupported, match="posting_gone"):
         JazzHR().browser_read(page)
