@@ -1,3 +1,4 @@
+import sys
 import threading
 import time
 
@@ -5,6 +6,32 @@ import pytest
 
 from atsfill.core import browser
 from atsfill.core.browser import OutOfTime, Overlaid
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows locale names")
+def test_windows_locale_uses_the_language_tag(monkeypatch):
+    monkeypatch.setattr(browser.locale, "getlocale", lambda: ("English_United States", "1252"))
+    tag = browser.machine_locale()
+    assert tag and "-" in tag and " " not in tag
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX locale names")
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("de_DE", "de-DE"),
+        ("zh_Hant_HK", "zh-Hant-HK"),
+        ("es_419", "es-419"),
+        ("C", None),
+        ("POSIX", None),
+        (None, None),
+        ("English_United States", None),
+        ("en_UK", None),
+    ],
+)
+def test_machine_locale_only_passes_supported_tags(monkeypatch, name, expected):
+    monkeypatch.setattr(browser.locale, "getlocale", lambda: (name, "UTF-8"))
+    assert browser.machine_locale() == expected
 
 
 @pytest.fixture(scope="module")

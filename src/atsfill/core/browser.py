@@ -24,6 +24,8 @@ from camoucore.camoucat.exceptions import CamoucatNotInstalled
 from camoucore.camoucat.fingerprints import Screen, generate_fingerprint
 from camoucore.camoucat.pkgman import INSTALL_DIR, installed_verstr, launch_path
 from camoucore.camoucat.sync_api import Camoucat
+from camoucore.exceptions import InvalidLocale
+from camoucore.locales import normalize_locale
 from filelock import FileLock
 from filelock import Timeout as LockTimeout
 from playwright.sync_api import APIRequestContext as Request
@@ -54,6 +56,7 @@ __all__ = [
     "version",
 ]
 
+LOCALE_NAME_MAX_LENGTH = 85  # Windows, including the terminating null
 MIN_SCREEN_HEIGHT = 1050  # leaves the window the 900px Greenhouse and Teamtailor need
 HOST_OS = {"Linux": "linux", "Darwin": "macos", "Windows": "windows"}[platform.system()]
 BUDGET = 180.0  # seconds per command, lock wait included
@@ -166,9 +169,28 @@ def identity(data_dir: Path) -> dict:
 
 
 def machine_locale() -> str | None:
-    """The machine's locale as a BCP 47 tag; Firefox reads the timezone from the host."""
-    tag = locale.getlocale()[0]
-    return tag.replace("_", "-") if tag and tag not in ("C", "POSIX") else None
+    """A language tag the browser accepts, or None to keep its default."""
+    if sys.platform == "win32":
+        # getlocale() can give a display name such as English_United States.
+        import ctypes
+
+        name = ctypes.create_unicode_buffer(LOCALE_NAME_MAX_LENGTH)
+        if not ctypes.windll.kernel32.GetUserDefaultLocaleName(name, len(name)):
+            return None
+        tag = name.value
+    else:
+        try:
+            language = locale.getlocale()[0]
+        except ValueError:  # Python could not parse LC_CTYPE
+            return None
+        if not language or language in ("C", "POSIX"):
+            return None
+        tag = language.replace("_", "-")
+    try:
+        normalize_locale(tag)
+    except InvalidLocale:
+        return None
+    return tag
 
 
 @contextmanager
