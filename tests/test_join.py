@@ -320,6 +320,9 @@ def test_sign_up_waits_for_the_confirmation_link(signing_in, page):
             page, "jane@example.com", "Right-Password-1", SignUpDetails(name="Jane Doe")
         )
 
+    # The registration response arrives before the fixture navigates the shared tab.
+    page.wait_for_url(f"**{join.UNVERIFIED}", timeout=join.ACCOUNT_TIMEOUT_MS)
+
 
 def test_sign_up_with_a_taken_email_is_refused(signing_in, page):
     with pytest.raises(Refused, match="^email_in_use"):

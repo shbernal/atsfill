@@ -226,16 +226,14 @@ def test_submit_returns_the_thanks_page(opened, page):
 
 
 def test_submit_stops_on_the_emailed_verification_link(opened, page):
-    def verify(route):  # the employer holds the application until the emailed link is clicked
-        route.fulfill(status=302, headers={"location": JOB + EMAIL_LINK})
-
+    # A browser can follow a fulfilled HTTP redirect outside the offline routes.
+    page.locator("#job-application-form").evaluate(
+        "(form, url) => form.dataset.destination = url", JOB + EMAIL_LINK
+    )
     opened[0].fill(page, {"question:100": "Oui"})
-    page.route("**/thanks", verify)
-    try:
-        with pytest.raises(Held):
-            opened[0].submit(page)
-    finally:
-        page.unroute("**/thanks", verify)
+    with pytest.raises(Held):
+        opened[0].submit(page)
+    assert page.url == JOB + EMAIL_LINK
 
 
 @pytest.mark.parametrize(
