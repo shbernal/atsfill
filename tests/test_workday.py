@@ -1,15 +1,17 @@
 """The Workday adapter on tests/pages/workday, served as an Acme tenant's career site."""
 
+from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
+from atsfill import core
 from atsfill.adapters import workday as workday_module
 from atsfill.adapters.workday import Workday
-from atsfill.core import browser, matching
+from atsfill.core import browser, commands, matching
 from atsfill.core.adapter import Blocked, NotTaken, Refused, SignUpDetails, Unsupported
-from atsfill.core.results import AnyOf, FieldType, Is
+from atsfill.core.results import AnyOf, FieldType, Is, Status
 from tests import testuser
 
 PAGES = Path(__file__).parent / "pages/workday"
@@ -137,6 +139,47 @@ def test_signed_in_asks_the_tenants_hosts_from_the_session():
         "https://wd3.myworkdaysite.com/wday/cxs/acme/x/userprofile",
     ]  # never another tenant's host
     assert not adapter.signed_in(Profiles(hosts, set()), "acme")  # ty: ignore[invalid-argument-type]
+
+
+@pytest.mark.parametrize(("status", "expected"), [(401, False), (429, None), (503, None)])
+def test_profile_error_status(monkeypatch, status, expected):
+    request = Profiles(["acme.wd5.myworkdayjobs.com"], set())
+    monkeypatch.setattr(request, "get", lambda url: SimpleNamespace(ok=False, status=status))
+    assert Workday().signed_in(request, "acme") is expected  # ty: ignore[invalid-argument-type]
+
+
+def test_read_reuses_the_saved_login_after_a_rate_limited_profile(page, tmp_path, monkeypatch):
+    @contextmanager
+    def open_page(data, session, *args):
+        with page.context.browser.new_context(storage_state=session) as context:
+            context.route("https://acme.wd5.myworkdayjobs.com/**", serve)
+            yield context.new_page()
+
+    # APIRequestContext requests do not go through the page's routes.
+    limited = False
+
+    def profile(request, url):
+        assert url == "https://acme.wd5.myworkdayjobs.com/wday/cxs/acme/x/userprofile"
+        cookies = request.storage_state()["cookies"]
+        assert any(c["name"] == "PLAY_SESSION" and c["value"] == "ok" for c in cookies)
+        if limited:
+            return SimpleNamespace(ok=False, status=429)
+        return SimpleNamespace(ok=True, json=lambda: {"emailAddress": "ada@example.com"})
+
+    monkeypatch.setattr(commands, "open_page", open_page)
+    monkeypatch.setattr(browser.Request, "get", profile)
+    report = core.login(
+        "workday", url=JOB, email="ada@example.com", password="Right-123!", data_dir=tmp_path
+    )
+    assert report.session == "signed_in", report.reason
+    limited = True
+    result = core.read(JOB, data_dir=tmp_path)
+    assert result.status is Status.BLOCKED
+    assert result.reason.startswith("session_unknown:")
+    limited = False
+    result = core.read(JOB, data_dir=tmp_path)
+    assert result.status is Status.READY, result.reason
+    assert result.fields
 
 
 def test_sign_in_through_the_overlay(workday, page):
