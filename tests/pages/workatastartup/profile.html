@@ -84,11 +84,11 @@ const render = {
       ${[["eng", "Engineering", "Software, hardware and data"], ["design", "Design", "Web, mobile, UI/UX"]].map(([v, b, small]) =>
         `<label><input type="radio" name="role" value="${v}" ${data.role === v ? "checked" : ""}><span><span>${b}</span><span>${small}</span></span></label>`).join("")}
     </fieldset>
-    <div class="eng" ${data.role === "eng" ? "" : "hidden"}>
+    <template id="engineering">
       <label for="_r_1_">Which engineering roles are you most interested in? (Choose up to four)${req}</label>
       <div id="_r_1__select"><div class="chips"></div><div><input id="_r_1_" role="combobox" type="text" value=""></div></div>
       <label for="_r_2_">Github?</label><input id="_r_2_" type="text" name="github" value="${esc(data.github)}">
-    </div>
+    </template><div class="eng"></div>
     ${radios("in_school", "Are you a full-time student at a school or bootcamp?", ["yes", "no"], ["Yes", "No"])}
     <fieldset><legend>What job type(s) are you most interested in?${req}</legend>
       ${[["fulltime", "Full-time employee"], ["contract", "Contractor"]].map(([v, l]) =>
@@ -212,8 +212,12 @@ if (companies) {  // a search of every name holding the typed text, each pick a 
     c => { data.hidden_companies.push(c); companies.value = ""; chips(); }, "downshift");
 }
 
-const roles = form.querySelector("#_r_1__select input");
-if (roles) {
+function engineering() {
+  const followup = form.querySelector(".eng");
+  followup.replaceChildren();
+  if (form.querySelector("[name=role]:checked")?.value !== "eng") return;
+  followup.append(form.querySelector("#engineering").content.cloneNode(true));
+  const roles = followup.querySelector("#_r_1__select input");
   data.eng_type ??= [];
   const chips = () => {
     form.querySelector(".chips").innerHTML = data.eng_type.map(r => `<div role="button" aria-label="Remove ${r}">${r}</div>`).join("");
@@ -226,9 +230,10 @@ if (roles) {
     r => { data.eng_type.push(r); roles.value = ""; chips(); });
   roles.onfocus = roles.oninput = open;
   roles.onkeydown = e => { if (e.key === "Backspace" && !roles.value) { data.eng_type.pop(); chips(); } };
-  form.querySelectorAll("[name=role]").forEach(r => r.onchange = () => {
-    form.querySelector(".eng").hidden = r.value !== "eng";
-  });
+}
+if (form.querySelector("#engineering")) {
+  form.querySelectorAll("[name=role]").forEach(r => r.onchange = engineering);
+  engineering();
 }
 
 const skillBox = form.querySelector("[aria-label^='Which technologies']");

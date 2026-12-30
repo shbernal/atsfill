@@ -380,6 +380,40 @@ def test_each_step_lists_its_saved_values(page, site, name, prefilled):
     assert {f.id: f.prefilled for f in fields if f.prefilled is not None} == prefilled
 
 
+@pytest.mark.parametrize("role", [None, "design", "eng"])
+def test_profile_lists_all_engineering_roles_without_changing_the_step(page, site, role):
+    site.profile["role"] = role
+    adapter = step(page, "role")
+    before = adapter.profile_read_back(page)
+    fields = {f.id: f for f in adapter.profile_read(page)}
+    assert fields["eng_type"].options == ["AI engineer", "Backend", "Frontend", "Full stack"]
+    assert fields["eng_type"].prefilled == (["Backend"] if role == "eng" else None)
+    assert fields["eng_type"].shown_when == workatastartup.ENGINEERING
+    assert adapter.profile_read_back(page) == before
+    assert page.context.pages == [page]
+    assert site.saved == []
+
+
+def test_profile_keeps_saved_roles_when_the_preview_cannot_reach_the_step(page, site):
+    adapter = step(page, "role")
+    site.steps[STEPS.index("role")]["status"] = "locked"
+    fields = {f.id: f for f in adapter.profile_read(page)}
+    assert fields["eng_type"].prefilled == ["Backend"]
+    assert fields["eng_type"].options is None
+    assert page.context.pages == [page]
+    assert site.saved == []
+
+
+def test_a_role_listed_for_another_job_function_can_be_picked(page, site):
+    site.profile.update(role="design", eng_type=[])
+    adapter = step(page, "role")
+    fields = adapter.profile_read(page)
+    answers: dict[str, Answer] = {"role": "Engineering", "eng_type": ["Full stack"]}
+    assert matching.problems(fields, answers) == []
+    adapter.profile_fill(page, answers)
+    assert adapter.profile_read_back(page)["eng_type"] == ["Full stack"]
+
+
 def test_the_yc_companies_to_be_hidden_from_are_searched_and_picked_by_name(page, site):
     adapter = step(page, "personal")
     fields = {f.id: f for f in adapter.profile_read(page)}

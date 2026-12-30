@@ -14,6 +14,7 @@ import secrets
 import time
 import urllib.request
 from collections.abc import Iterator
+from contextlib import suppress
 from dataclasses import dataclass
 from functools import cache
 from typing import Any
@@ -468,6 +469,7 @@ ENGINEERING = Is("role", ["Engineering"])
 A_ROLE = Is("role")  # shown once a role is picked
 YES_NO = ["Yes", "No"]
 T, C, M, TA = FieldType.TEXT, FieldType.CHOICE, FieldType.MULTI_CHOICE, FieldType.TYPEAHEAD
+ROLE = Control("role", "What job function best fits what you're looking for?", "radio", C, True)
 STEPS: dict[str, list[Control]] = {
     "personal": [
         Control("first_name", "First Name", "input", T, True),
@@ -501,7 +503,7 @@ STEPS: dict[str, list[Control]] = {
         Control("relocate", "Are you willing to relocate?", "radio", C, True),
     ],
     "role": [
-        Control("role", "What job function best fits what you're looking for?", "radio", C, True),
+        ROLE,
         Control(
             "eng_type",
             "Which engineering roles are you most interested in? (Choose up to four)",
@@ -606,7 +608,10 @@ STEPS: dict[str, list[Control]] = {
 
 def _profile_field(form: Locator, c: Control) -> Field:
     shown = c.shown(form)
-    options = _options(form, c) if shown else None
+    if c.id == "eng_type":
+        options = _engineering_roles(form.page, c)
+    else:
+        options = _options(form, c) if shown else None
     return Field(
         c.id,
         c.label,
@@ -617,6 +622,31 @@ def _profile_field(form: Locator, c: Control) -> Field:
         unfillable=c.unfillable,
         shown_when=c.shown_when,
     )
+
+
+def _engineering_roles(page: Page, c: Control) -> list[str] | None:
+    """The menu omits picked roles. Clear them in an unsaved copy of the step, which
+    also leaves a fresh profile's radio group with no selection."""
+    with suppress(browser.BrowserError), page.context.new_page() as preview:
+        preview.set_default_timeout(SUGGEST_TIMEOUT_S * 1000)
+        preview.goto(f"{PROFILE}/role")
+        if preview.url != f"{PROFILE}/role":
+            return None
+        form = preview.locator(WIZARD).last
+        form.wait_for()
+        roles = _choices(form, ROLE)
+        labels = roles.evaluate_all(_LABELS)
+        if "Engineering" not in labels:
+            return None
+        roles.nth(labels.index("Engineering")).check(force=True)
+        _profile_fill(preview, form, c, [])
+        box = c.locate(form)
+        if box.get_attribute("aria-expanded") != "true":
+            box.click()
+        options = preview.get_by_role("option")
+        options.first.wait_for()
+        return [label.strip() for label in options.all_inner_texts()]
+    return None  # the preview failed: the original step is still readable
 
 
 def _options(form: Locator, c: Control) -> list[str] | None:
