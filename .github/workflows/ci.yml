@@ -30,8 +30,8 @@ jobs:
         run: echo "build=$(uv run python -c 'from atsfill.core.browser import BUILD; print(BUILD)')" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6
         with:
-          path: ~/.cache/camoufox
-          key: camoufox-${{ runner.os }}-${{ steps.build.outputs.build }}
+          path: ~/.cache/camoucat
+          key: camoucat-${{ runner.os }}-${{ steps.build.outputs.build }}
       - run: uv run atsfill install-browser
         env:
           GITHUB_TOKEN: ${{ github.token }}  # the fetch asks GitHub's API, rate limited without one

@@ -21,11 +21,11 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "camoufox==0.5.9",
-    "filelock==4.2.10",
+    "camoucat==0.5.13",
+    "filelock==4.7.0",
     "keyring==25.7.0",
-    "packaging==26.3",
-    "posthog==7.91.1",
+    "packaging==26.4",
+    "posthog==8.21.1",
 ]
 
 [project.urls]
@@ -37,21 +37,21 @@ Issues = "https://github.com/shbernal/atsfill/issues"
 atsfill = "atsfill.cli:main"
 
 [build-system]
-requires = ["uv_build>=0.13.0,<0.14.0"]
+requires = ["uv_build>=0.14.0,<0.15.0"]
 build-backend = "uv_build"
 
 [dependency-groups]
 docs = [
-    "zensical==0.1.1",
+    "zensical==0.1.8",
 ]
 commit-check = [
-    "commit-check==2.20.5",
+    "commit-check==2.30.0",
 ]
 dev = [
     "pytest>=9.2.0",
-    "pytest-xdist>=3.8.0",
-    "ruff>=0.17.5",
-    "ty==0.0.104",
+    "pytest-xdist>=3.9.0",
+    "ruff>=0.17.8",
+    "ty==1.5.0",
 ]
 
 [tool.ruff]

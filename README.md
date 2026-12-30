@@ -98,7 +98,7 @@ atsfill runs on Linux, macOS and Windows with Python 3.14, which `uvx` fetches i
 uvx atsfill install-browser
 ```
 
-This downloads the Camoufox browser build atsfill is pinned to: 1.3 GB, about 2.5 GB once unpacked.
+This downloads the Camoucat browser build atsfill is pinned to: about 1.7 GB on Linux x86-64.
 
 Every push to `main` that passes CI is also published as a dev release; `uvx --prerelease allow atsfill` runs the newest.
 
@@ -160,13 +160,13 @@ Where a system applies only from a complete account profile, `atsfill profile <a
 flowchart LR
     CLI[atsfill CLI] --> Core
     Core -->|detect, read, fill, read back, submit| Adapter[adapter for the system]
-    Adapter --> Browser[headless Camoufox]
+    Adapter --> Browser[headless Camoucat]
     Core --> SubmitGate{read-back matches,<br>submit enabled,<br>not already sent}
     SubmitGate -->|yes| Submit[submit]
     SubmitGate -->|no| Refused[refused]
 ```
 
-Each command launches its own headless Camoufox, a Firefox build patched to hide automation, with a fresh context and one saved device identity.
+Each command launches its own headless Camoucat, a Firefox build patched to hide automation, with a fresh context and one saved device identity.
 The core owns every rule about when a send is allowed; an adapter only knows its system's page.
 
 Every result has a `status` (`ready`, `refused`, `submitted`, `blocked`, `unknown`, `unsupported`) and, when it is not clean, a `reason` code.

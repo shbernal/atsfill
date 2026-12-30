@@ -10,7 +10,7 @@ The registry (ADR 0012) is filled by trying real postings, and adapters are adde
 
 **Coverage.** Postings come from freehire. Mapping covers the sources that add up to 90% of postings, five different employers each; an aggregator is resolved by following its links to the systems behind it.
 
-**Backlog order.** Account `none` first, then `to_send`, then `to_read`. Systems with a block go last; there is no evasion work beyond what Camoufox does.
+**Backlog order.** Account `none` first, then `to_send`, then `to_read`. Systems with a block go last; there is no evasion work beyond what Camoucat does.
 
 **Adapter gate.** An adapter is done when `python -m scripts.gate <system>` prints PASS: a fixture page, an adapter doc, lint, types and the system's tests green, a dry run `ready` on at least five employers outside the round's sample, and request read parity (ADR 0011) where the adapter has one. The whole suite is CI's: every merge requires its check, so the adapter gate does not run it again. A row counts when it was surveyed at a commit whose code is the current commit's: nothing under `src/atsfill/` but the registry differs, so a commit to docs, tests or the registry keeps the dry runs. On a tree with uncommitted changes the dry-run criterion fails. `--fresh` surveys about twice the threshold from the system's postings first: those its adapter claims by URL and, for a system hosted embedded (ADR 0012), those whose page, once open, holds its form, one browser for the sampling. The adapter gate lists the rows on the system that were not `ready`, by status and label, without a threshold: the pull request's reviewer judges them. On PASS it records the system `supported` (ADR 0016). An adapter may ship before any send through it.
 
