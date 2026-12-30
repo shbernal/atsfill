@@ -10,7 +10,7 @@ atsfill runs on Linux, macOS and Windows with Python 3.14, which `uvx` fetches i
 uvx atsfill install-browser
 ```
 
-This downloads the Camoufox browser build atsfill is pinned to: 1.3 GB, about 2.5 GB once unpacked. Every push to `main` that passes CI is also published as a dev release; `uvx --prerelease allow atsfill` runs the newest.
+This downloads the Camoucat browser build atsfill is pinned to: about 1.7 GB on Linux x86-64. Every push to `main` that passes CI is also published as a dev release; `uvx --prerelease allow atsfill` runs the newest.
 
 ## Read, fill, send
 

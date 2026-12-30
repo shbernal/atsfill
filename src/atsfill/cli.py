@@ -86,7 +86,7 @@ def parser() -> argparse.ArgumentParser:
     sub.add_parser(
         "report", help="send the last failed run's URL and page, scrubbed, to the maintainer"
     )
-    sub.add_parser("install-browser", help="download the Camoufox build atsfill is pinned to")
+    sub.add_parser("install-browser", help="download the Camoucat build atsfill is pinned to")
     accounts = [a.name for a in adapters() if isinstance(a, NeedsAccount)]
     for name, text in (
         ("login", "sign in to a system that needs an account"),

@@ -1,4 +1,4 @@
-"""The browser launcher, the only module that imports camoufox and playwright (ADR 0002)."""
+"""The browser launcher, the only module that imports camoucat and playwright (ADR 0002)."""
 
 import asyncio
 import json
@@ -19,11 +19,11 @@ from urllib.parse import urljoin
 from urllib.request import Request as HttpRequest
 from urllib.request import urlopen
 
-from camoufox.addons import DefaultAddons, get_addon_path
-from camoufox.exceptions import CamoufoxNotInstalled
-from camoufox.fingerprints import Screen, generate_fingerprint
-from camoufox.pkgman import INSTALL_DIR, installed_verstr, launch_path
-from camoufox.sync_api import Camoufox
+from camoucore.camoucat.addons import DefaultAddons, get_addon_path
+from camoucore.camoucat.exceptions import CamoucatNotInstalled
+from camoucore.camoucat.fingerprints import Screen, generate_fingerprint
+from camoucore.camoucat.pkgman import INSTALL_DIR, installed_verstr, launch_path
+from camoucore.camoucat.sync_api import Camoucat
 from filelock import FileLock
 from filelock import Timeout as LockTimeout
 from playwright.sync_api import APIRequestContext as Request
@@ -60,7 +60,7 @@ BUDGET = 180.0  # seconds per command, lock wait included
 PROFILE_BUDGET = 300.0  # seconds for a `profile` run, which may save every profile step
 LOCK_POLL_S = 0.1
 HTTP_TIMEOUT_S = 20  # per request to a hiring system's API
-BUILD = "158.0.1-beta.41"  # the Camoufox browser build, pinned so results compare across machines
+BUILD = "159.0-beta.54"  # the Camoucat browser build, pinned so results compare across machines
 BLOCKER = INSTALL_DIR / "atsfill" / f"UBO-{BUILD}"  # the build's uBlock Origin, annoyance lists on
 BLOCKER_LISTS = "annoyances"  # the group of uBlock Origin lists: cookie banners, pop-ups, widgets
 # The adapters' filters for the banners the lists miss: a list of the blocker's, on like them.
@@ -82,10 +82,10 @@ class Overlaid(Exception):
 
 
 def version() -> str:
-    """The installed Camoufox build, or `not installed`."""
+    """The installed Camoucat build, or `not installed`."""
     try:
         return installed_verstr()
-    except CamoufoxNotInstalled:
+    except CamoucatNotInstalled:
         return "not installed"
 
 
@@ -93,9 +93,9 @@ def install() -> int:
     """Fetches the pinned browser build unless it is installed, then builds the blocker every
     launch loads, so that browsers started side by side do not each build it."""
     if version() != BUILD:
-        subprocess.call([sys.executable, "-m", "camoufox", "fetch"])  # the package's paired build
-    if version() != BUILD:  # `camoufox fetch` exits 0 when it fails
-        print(f"the Camoufox build {BUILD} is not installed", file=sys.stderr)
+        subprocess.call([sys.executable, "-m", "camoucat", "fetch"])  # the package's paired build
+    if version() != BUILD:  # `camoucat fetch` exits 0 when it fails
+        print(f"the Camoucat build {BUILD} is not installed", file=sys.stderr)
         return 1
     try:
         _build_blocker()
@@ -106,9 +106,9 @@ def install() -> int:
 
 
 def _build_blocker() -> None:
-    """Copies Camoufox's uBlock Origin to `BLOCKER` with only its annoyance lists on, read
+    """Copies Camoucat's uBlock Origin to `BLOCKER` with only its annoyance lists on, read
     from disk: fetched by each launch, they would hold its first page for seconds, and each
-    list on is compiled by each launch before the blocker starts. Camoufox's policy keeps it
+    list on is compiled by each launch before the blocker starts. Camoucat's policy keeps it
     from updating them: its first update, 37s into a launch, left it hiding nothing."""
     BLOCKER.parent.mkdir(parents=True, exist_ok=True)
     with FileLock(BLOCKER.with_name(f"{BLOCKER.name}.lock")):
@@ -190,7 +190,7 @@ def _launch(data_dir: Path, headless: bool) -> Generator[Browser]:
     if not (BLOCKER / FILTERS).exists():  # installed before the blocker, or its filters, were
         _build_blocker()
     _write_filters()
-    with Camoufox(
+    with Camoucat(
         headless=headless,
         addons=[str(BLOCKER)],
         exclude_addons=list(DefaultAddons),
@@ -198,8 +198,8 @@ def _launch(data_dir: Path, headless: bool) -> Generator[Browser]:
         os=HOST_OS,
         locale=machine_locale(),
         i_know_what_im_doing=True,
-        # Firefox puts an empty `camoufox` directory in the home without it; the variable
-        # keeps the profile root at `~/.camoufox`, which the package creates anyway.
+        # Firefox puts an empty `camoucat` directory in the home without it; the variable
+        # keeps the profile root at `~/.camoucat`, which the package creates anyway.
         env={**os.environ, "MOZ_LEGACY_HOME": "1"},
     ) as browser:
         assert isinstance(browser, Browser)  # not a persistent context

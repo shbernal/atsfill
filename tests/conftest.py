@@ -108,7 +108,7 @@ class MemoryKeyring(keyring.backend.KeyringBackend):
             raise keyring.errors.PasswordDeleteError(username)
 
 
-CAMOUFOX, WAIT_FOR_BLOCKER = browser.Camoufox, browser._wait_for_blocker
+CAMOUCAT, WAIT_FOR_BLOCKER = browser.Camoucat, browser._wait_for_blocker
 
 
 def launch(blocked: bool) -> Callable[..., Any]:
@@ -119,7 +119,7 @@ def launch(blocked: bool) -> Callable[..., Any]:
     def start(**options: Any) -> Any:
         if not blocked:
             options["addons"] = []
-        return CAMOUFOX(**options, firefox_user_prefs={"network.dns.forceResolve": "127.0.0.1"})
+        return CAMOUCAT(**options, firefox_user_prefs={"network.dns.forceResolve": "127.0.0.1"})
 
     return start
 
@@ -131,7 +131,7 @@ def offline(request) -> Generator[None]:
     tests. Module-scoped, so a module's own browser starts after it."""
     blocked = request.node.get_closest_marker("blocker") is not None
     with pytest.MonkeyPatch.context() as mp:
-        mp.setattr(browser, "Camoufox", launch(blocked))
+        mp.setattr(browser, "Camoucat", launch(blocked))
         if not blocked:
             mp.setattr(browser, "_wait_for_blocker", lambda _: None)
         yield

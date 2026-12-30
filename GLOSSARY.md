@@ -239,7 +239,7 @@ Where a source's forms are found: `hosted` on the hiring system, or `embedded` o
 A source's fraction of freehire's postings, worldwide, on the date it was measured.
 
 **Block**:
-A bot protection that stopped Camoufox on a hiring system, recorded with its vendor, signal and step.
+A bot protection that stopped Camoucat on a hiring system, recorded with its vendor, signal and step.
 
 **Scope**:
 Where a source stands with atsfill: `out_of_scope`, `in_scope` (wanted, no adapter passing the adapter gate yet) or `supported` (a dev run's dry run passed, recorded with its date and commit, never demoted). Whether an adapter works today is the run history's to say.

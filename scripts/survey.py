@@ -201,7 +201,7 @@ def survey(url: str, employer: str, source: str | None, data: Path, cv: Path) ->
         "date": date.today().isoformat(),
         "commit": commit(),
         "atsfill": version("atsfill"),
-        "camoufox": version("camoufox"),
+        "camoucat": version("camoucat"),
         "browser": browser.version(),
         "evidence": str(evidence.relative_to(MAIN)),
     }
