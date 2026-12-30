@@ -1,6 +1,6 @@
 import shlex
 from collections.abc import Callable, Generator
-from contextlib import contextmanager, suppress
+from contextlib import ExitStack, contextmanager, suppress
 from contextvars import ContextVar
 from dataclasses import dataclass
 from importlib.metadata import version
@@ -158,47 +158,66 @@ def _opened(
     adapter gate runs many commands in one process)."""
     candidates = adapters()
     adapter = known or _detect(candidates, url)
-    if adapter:
-        seen.adapter = adapter.name
-    mine = paths.user_dir(data, user)
-    session, credentials = None, None
-    if isinstance(adapter, NeedsAccount):
-        scope = adapter.account_scope(url)
-        stored = accounts.session_file(mine, adapter.name, scope)
-        session = (sessions or {}).get(adapter.name) or stored
-        if not session.exists():
-            try:
-                credentials = _credentials(adapter, user, mine, scope)
-            except passwords.PasswordError as e:
-                yield Result(Status.BLOCKED, url, adapter.name, f"password_source: {e}")
-                return
-            if credentials is None:
-                yield _login_required(url, adapter, user)
-                return
-            session = None
-    with open_page(data, session, seconds) as page:
-        try:
-            _load(page, adapter, url)
-        except browser.Timeout:
-            if adapter is None:
-                raise
-            # A page that never finishes loading (a redirect to an employer's career page)
-            # is left to the adapter that claimed its URL.
-        if adapter is None and (
-            adapter := _detect(candidates, page.url) or _detect(candidates, url, page)
-        ):
-            seen.adapter = adapter.name
+    with ExitStack() as stack:
+        discovery = None
         if adapter is None:
-            yield _no_adapter(url)
-            return
-        scope = adapter.account_scope(url) if isinstance(adapter, NeedsAccount) else None
+            discovery = stack.enter_context(open_page(data, None, seconds))
+            discovery.goto(url)
+            adapter = _detect(candidates, discovery.url)
+            if isinstance(adapter, NeedsAccount):
+                # Only the destination identifies the account. Never replay the original
+                # link with the session or use it as the sign-in destination.
+                url = discovery.url
+            elif adapter is None:
+                adapter = _detect(candidates, url, discovery)
+            if adapter is None:
+                yield _no_adapter(url)
+                return
+        seen.adapter = adapter.name
+        scope = None
+        mine = paths.user_dir(data, user)
+        session, credentials = None, None
+        if isinstance(adapter, NeedsAccount):
+            scope = adapter.account_scope(url)
+            stored = accounts.session_file(mine, adapter.name, scope)
+            session = (sessions or {}).get(adapter.name) or stored
+            if not session.exists():
+                try:
+                    credentials = _credentials(adapter, user, mine, scope)
+                except passwords.PasswordError as e:
+                    yield Result(Status.BLOCKED, url, adapter.name, f"password_source: {e}")
+                    return
+                if credentials is None:
+                    yield _login_required(url, adapter, user)
+                    return
+                session = None
+        if discovery is not None and not isinstance(adapter, NeedsAccount):
+            page = discovery
+        else:
+            if discovery is None:
+                page = stack.enter_context(open_page(data, session, seconds))
+            else:
+                page = stack.enter_context(browser.fresh_page(discovery, session))
+            # A page that never finishes loading is left to the adapter that claimed it.
+            with suppress(browser.Timeout):
+                _load(page, adapter, url)
         with otp.source(user, adapter.name, scope):
             if not isinstance(adapter, NeedsAccount):
                 yield page, adapter
                 return
+            signed_in = adapter.signed_in(page.request, scope) if session else False
+            if signed_in is None:
+                # A challenge or rate limit says nothing about the saved session.
+                yield Result(
+                    Status.BLOCKED,
+                    url,
+                    adapter.name,
+                    "session_unknown: could not verify the saved session, try again later",
+                )
+                return
             token = _again.set(lambda: _sign_in_again(page, adapter, user, mine, url, None))
             try:
-                if not (session and adapter.signed_in(page.request, scope)):
+                if not signed_in:
                     yield _sign_in_again(page, adapter, user, mine, url, credentials) or (
                         page,
                         adapter,

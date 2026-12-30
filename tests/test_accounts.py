@@ -75,13 +75,18 @@ def test_status_and_logout(account, data, capsys):
     assert run(parser().parse_args(["--data-dir", str(data), "status"])) == 0
 
 
-def test_a_session_the_system_cannot_tell_is_unknown(account, data, capsys, monkeypatch):
+def test_a_session_the_system_cannot_tell_is_unknown(account, data, url, capsys, monkeypatch):
     session = data / "users/default/sessions/fakeaccount.json"
     session.parent.mkdir(parents=True)
     storage_state(session, "ok")
     monkeypatch.setattr(account, "signed_in", lambda request, scope: None)  # a challenge page
     assert run(parser().parse_args(["--data-dir", str(data), "status"])) == 0
     assert json.loads(capsys.readouterr().out)["sessions"][0]["session"] == "unknown"
+    saved = session.read_bytes()
+    result = core.read(url, data_dir=data)
+    assert result.status is Status.BLOCKED
+    assert result.reason.startswith("session_unknown:")
+    assert session.read_bytes() == saved
 
 
 def test_no_session_is_login_required(account, data, url, monkeypatch):
@@ -141,3 +146,15 @@ def test_an_account_per_employer_needs_the_posting(employer_account, data, capsy
 def test_a_scope_is_one_path_segment(tmp_path):
     with pytest.raises(ValueError):
         accounts.session_file(tmp_path, "fakeaccount", "../acme")
+
+
+def test_read_restores_the_session_when_a_redirect_identifies_the_employer(
+    employer_account, data, server
+):
+    posting = f"{server}/form.html?account&employer=acme"
+    report = core.login("fakeaccount", url=posting, data_dir=data)
+    assert report.session == "signed_in"
+    assert core.read(posting, data_dir=data).status is Status.READY
+    link = f"{server}/go/form.html%3Faccount%26employer%3Dacme"
+    result = core.read(link, data_dir=data)
+    assert result.status is Status.READY, result.reason

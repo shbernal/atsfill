@@ -44,6 +44,7 @@ __all__ = [
     "Response",
     "Timeout",
     "click",
+    "fresh_page",
     "install",
     "lock",
     "login_window",
@@ -276,6 +277,16 @@ def open_page(
             timer.join()
             if closing:  # Playwright stops on exit, so the close ends first
                 browser._sync(closed())
+
+
+@contextmanager
+def fresh_page(discovery: Page, session: Path | None) -> Generator[Page]:
+    """Isolate a newly identified account from the redirect, within the same time budget."""
+    browser = discovery.context.browser
+    assert browser is not None
+    discovery.context.close()
+    with browser.new_context(storage_state=session) as context:
+        yield context.new_page()
 
 
 @contextmanager

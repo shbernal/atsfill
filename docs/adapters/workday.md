@@ -10,11 +10,11 @@ Workday's candidate sites and their apply wizard, observed on live postings, las
 
 ## Account
 
-Applying needs an account, one per tenant: the account scope is the tenant, the same on both hosts. A session holds cookies for one host only, so a tenant reached on the other host signs in again from the password source.
+Applying needs an account, one per tenant: the account scope is the tenant, the same on both hosts. When a link redirects to a Workday posting, atsfill uses the destination to select the tenant’s session and reopens that posting in a fresh browser context. A session holds cookies for one host only, so a tenant reached on the other host signs in again from the password source.
 
 - `login_url` is the posting's site's `/<site>/login`: sign-in, with Create Account behind `createAccountLink`. Some tenants offer Google, LinkedIn or Apple first, the email form behind `SignInWithEmailButton`.
 - The buttons take clicks through a `click_filter` overlay. The first press after typing often posts nothing: atsfill presses again until `POST /login` or `POST /register` goes out. A `beecatcher` input is a honeypot, left empty.
-- The signed-in check is `GET /wday/cxs/<tenant>/<any site>/userprofile`, which holds `emailAddress` for an account and is `{}` for a visitor, asked of the hosts the session's cookies are for. Sessions are cookies without an expiry; Workday ends them server side.
+- The signed-in check is `GET /wday/cxs/<tenant>/<any site>/userprofile`, which holds `emailAddress` for an account and is `{}` for a visitor, asked of the hosts the session's cookies are for. A rate limit (HTTP 429) on this check leaves the session unknown. A form command returns `blocked: session_unknown` and keeps the saved session for a later retry. Sessions are cookies without an expiry; Workday ends them server side.
 - Sign-up answers `POST /register` with a redirect: to the posting or the site's home, signed in (20 of 29 tenants); to `/login/warning` after sending a verification email (7 of 29), `blocked: email_link`; to `/login`, signed out and saying nothing, when the email has an account, `refused: email_in_use`. Clicking the link lands on `/login/ok`, "Account Activated".
 - A wrong password shows `[data-automation-id=errorMessage]`; an account not verified yet, "Verify your account before you sign in", `blocked: email_link`; a password the tenant's rules refuse, an `inputAlert` under the field, `password_rule`. atsfill's generated passwords meet every tenant's rules seen.
 - No tenant asked for an OTP.

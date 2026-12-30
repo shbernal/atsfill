@@ -245,13 +245,24 @@ class Workday:
             raise ValueError(f"no Workday posting seen for the tenant {scope!r}")
         return f"{self._sites[scope].base}/login"
 
-    def signed_in(self, request: Request, scope: str | None) -> bool:
+    def signed_in(self, request: Request, scope: str | None) -> bool | None:
         """The tenant's `userprofile` holds the account's email; `{}` for a visitor."""
+        unknown = False
         for host in _profile_hosts(request, scope):
             response = request.get(f"https://{host}/wday/cxs/{scope}/x/userprofile")
-            if response.ok and response.json().get("emailAddress"):
+            if not response.ok:
+                unknown |= response.status != 401
+                continue
+            try:
+                profile = response.json()
+            except ValueError:
+                unknown = True
+                continue
+            if not isinstance(profile, dict):
+                unknown = True
+            elif profile.get("emailAddress"):
                 return True
-        return False
+        return None if unknown else False
 
     def sign_in(self, page: Page, email: str, password: str) -> None:
         _email_form(page)
