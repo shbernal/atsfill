@@ -223,6 +223,9 @@ class Workable:
                     number = field.locator("input[type=tel]")
                     number.fill("")
                     number.press_sequentially(values[0], delay=KEY_DELAY_MS)
+                case "number":
+                    field.clear()
+                    field.press_sequentially(values[0], delay=KEY_DELAY_MS)
                 case "date":
                     if typed := _typed_date(values[0], self._formats[field_id]):
                         field.click()

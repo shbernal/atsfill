@@ -35,6 +35,7 @@ On the page, every field sits under an element whose `data-ui` is that id, so `b
 
 - An option's state is its `aria-checked`. Its hidden input is remounted on each render and catches up only on a later one, so options are clicked and read back by `aria-checked`. The form can lose a click, the first of a page on one posting, so an option is clicked again until its `aria-checked` follows.
 - A dropdown is opened and the option with the exact text clicked. Its list stays on the page about 200 ms after closing and takes clicks meant for the field below, so filling waits for it to go.
+- Number inputs are cleared and typed one character at a time. When the input discards every character, the read-back reports the mismatch. A bulk fill can keep retrying until it times out.
 - The date input takes typed digits in its placeholder's order and adds the slashes.
 - The phone is typed with its dial code, which sets the country button; the read-back is the button's dial code then the number.
 - Attaching a file uploads it to Workable's S3 (`workable-application-form.s3…`) at once. The dropzone shows its name, a progress bar and an abort button (`[data-action=abort]`) while it uploads, about a second, then a delete button (`[data-action=delete]`). Attaching another file while one uploads empties the one uploading, so filling waits for the delete button, and a file reads back only once it shows.

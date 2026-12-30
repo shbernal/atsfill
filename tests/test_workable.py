@@ -150,9 +150,13 @@ def test_the_cookie_banner_is_hidden_on_an_employers_own_domain(page):
 
 def test_a_number_input_keeps_digits_only(page):
     adapter, fields = opened(page)
+    adapter.fill(page, {"CA_2": "50000"})
+    assert adapter.read_back(page)["CA_2"] == "50000"
     answers: dict[str, Answer] = {"CA_2": "a month"}
     adapter.fill(page, answers)
-    assert not matching.check(fields, answers, adapter.read_back(page))[0].match
+    back = adapter.read_back(page)
+    assert "CA_2" not in back
+    assert not matching.check(fields, answers, back)[0].match
 
 
 def test_a_required_entry_is_listed_required(page):
