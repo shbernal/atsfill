@@ -45,7 +45,7 @@ jobs:
           name: durations-${{ matrix.shard }}
           path: ${{ runner.temp }}/durations-${{ matrix.shard }}.json
 
-  # Windows: the package imports and the data directory lock holds. No browser runs here.
+  # Windows: the package imports, the locale resolves and the data directory lock holds. No browser runs here.
   windows:
     runs-on: windows-2025
     steps:
@@ -53,7 +53,7 @@ jobs:
       - uses: astral-sh/setup-uv@v10.3.3
       - run: uv sync --locked
       - run: uv run python -c "import atsfill.cli"
-      - run: uv run pytest tests/test_browser.py -k lock
+      - run: uv run pytest tests/test_browser.py -k "lock or locale"
 
   # The docs site, built strict as the deploy builds it. The run history is PostHog's at
   # deploy; here it is written from no runs, so its page and its links exist.
